@@ -2747,7 +2747,8 @@ def test_deviantart_user_object_without_trailing_fields_still_works():
 def test_bunq_me_fundraiser_profile_api_json():
     """bunq.me API: POST `api.bunq.me/v1/bunqme-fundraiser-profile` JSON (synthetic data).
 
-    **Check:** `uid`, `username` (from the bunq.me URL), `fullname`, `image`,
+    **Check:** `uid`, `username` (from the bunq.me URL), `fullname`, `image`
+    (label_user avatar = profile picture), `image_bg` (alias avatar = page background),
     `country_code`, `iban`, `bunq_invite_username` (verbatim), `account_type`;
     a 404 error body does not match.
     """
@@ -2759,6 +2760,8 @@ def test_bunq_me_fundraiser_profile_api_json():
             "display_name": "J. Doe",
             "avatar": {"image": [{"urls": [{"type": "ORIGINAL", "url": "https://example.com/a.jpg"}]}]},
             "label_user": {"display_name": "Jane", "public_nick_name": "Jane", "country": "000",
+                           "avatar": {"image": [{"urls": [{"type": "ORIGINAL",
+                                                           "url": "https://example.com/b.jpg"}]}]},
                            "type": "PERSON"},
             "country": "NL",
         },
@@ -2772,7 +2775,8 @@ def test_bunq_me_fundraiser_profile_api_json():
     assert info.get('uid') == '00000000-0000-4000-8000-000000000001'
     assert info.get('username') == 'janedoe'
     assert info.get('fullname') == 'J. Doe'
-    assert info.get('image') == 'https://example.com/a.jpg'
+    assert info.get('image') == 'https://example.com/b.jpg'
+    assert info.get('image_bg') == 'https://example.com/a.jpg'
     assert info.get('country_code') == 'NL'
     assert 'bio' not in info
     assert info.get('iban') == 'NL00BUNQ0000000000'
@@ -2822,3 +2826,30 @@ def test_bunq_me_api_country_code_and_iban_country_can_differ():
     info = extract(_bunq_me_body('NL', 'DE00000000000000000000'))
     assert info.get('country_code') == 'NL'
     assert info.get('iban') == 'DE00000000000000000000'
+
+
+def test_revolut_me_api_json():
+    """Revolut.me API: `revolut.me/api/web-profile/{username}` JSON (synthetic data).
+
+    **Check:** matched as Revolut, not Kik (whose only flag, `{"firstName":"`,
+    is also the start of this body); `fullname`, `image` built from the username,
+    `country_code`, base currency and plan.
+    """
+    body = json.dumps({
+        "firstName": "Jane", "lastName": "D", "country": "NL", "username": "janedoe",
+        "baseCurrency": "EUR", "mobilePaymentTypes": ["apple-pay", "google-pay"],
+        "paymentMethods": ["revolut", "card"], "plan": "METAL",
+    }, separators=(',', ':'))
+    info = extract(body)
+    assert info.get('_extractor') == 'Revolut.me API'
+    assert info.get('username') == 'janedoe'
+    assert info.get('fullname') == 'Jane D'
+    assert info.get('image') == 'https://revolut.me/api/web-profile/janedoe/picture'
+    assert info.get('country_code') == 'NL'
+    assert info.get('revolut_base_currency') == 'EUR'
+    assert info.get('revolut_plan') == 'METAL'
+
+    # Kik's own response shape still goes to Kik
+    kik = json.dumps({"firstName": "Jane", "lastName": "D", "displayPic": "http://example.com/k.jpg"},
+                     separators=(',', ':'))
+    assert extract(kik).get('_extractor') == 'Kik'

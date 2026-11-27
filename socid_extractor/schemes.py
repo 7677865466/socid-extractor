@@ -3030,6 +3030,33 @@ schemes = {
             'bubok': lambda x: x.get('bubok'),
         }
     },
+    # GET https://revolut.me/api/web-profile/{username}; 404 for unknown names.
+    # Must stay before Kik: Kik's only flag ('{"firstName":"') also matches this body.
+    'Revolut.me API': {
+        'url_hints': ('revolut.me',),
+        'flags': ['{"firstName":"', '"baseCurrency":', '"username":'],
+        'regex': r'^({[\S\s]+})$',
+        'extract_json': True,
+        'url_mutations': [
+            {
+                'from': r'https?://(?:www\.)?revolut\.me/(?P<username>[^/?#]+)/?$',
+                'to': 'https://revolut.me/api/web-profile/{username}',
+            }
+        ],
+        'fields': {
+            'username': lambda x: x.get('username'),
+            'fullname': lambda x: ' '.join(filter(None, [x.get('firstName'), x.get('lastName')])) or None,
+            # The API has no picture flag; this URL returns 404 ("Picture not
+            # found") when the user has not set a photo.
+            'image': lambda x: (
+                'https://revolut.me/api/web-profile/{}/picture'.format(x['username'])
+                if x.get('username') else None
+            ),
+            'country_code': lambda x: x.get('country'),
+            'revolut_base_currency': lambda x: x.get('baseCurrency'),
+            'revolut_plan': lambda x: x.get('plan'),
+        }
+    },
     'Kik': {
         'url_hints': ('kik.me', 'kik.com'),
         'flags': ['{"firstName":"'],
@@ -4277,11 +4304,15 @@ schemes = {
             ) or safe_deep_get(
                 x, 'Response', 0, 'BunqMeFundraiserProfile', 'alias', 'label_user', 'display_name'
             ),
+            # The profile picture bunq.me shows is alias.label_user.avatar
+            # (users without one share bunq's default). alias.avatar is the
+            # page's background picture, often one of bunq's stock images.
             'image': lambda x: safe_deep_get(
-                x, 'Response', 0, 'BunqMeFundraiserProfile', 'alias', 'avatar', 'image', 0, 'urls', 0, 'url'
-            ) or safe_deep_get(
                 x, 'Response', 0, 'BunqMeFundraiserProfile', 'alias', 'label_user', 'avatar',
                 'image', 0, 'urls', 0, 'url'
+            ),
+            'image_bg': lambda x: safe_deep_get(
+                x, 'Response', 0, 'BunqMeFundraiserProfile', 'alias', 'avatar', 'image', 0, 'urls', 0, 'url'
             ),
             # bunq's alias.country, taken as-is. It is NOT derived from the IBAN and
             # may in theory differ from the IBAN's country (its first two letters).

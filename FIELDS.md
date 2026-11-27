@@ -126,6 +126,8 @@ role                  # rank or account kind on the platform: Moderator, Member,
 substack_follower_range  # Substack's own coarse band, which it reports
                          # even for profiles that hide the exact count
 bestseller_tier       # Substack, the paid-subscriber floor behind the badge
+revolut_base_currency # Revolut, the account's base currency (ISO 4217)
+revolut_plan          # Revolut subscription plan: STANDARD, PLUS, PREMIUM, METAL, ...
 
 # Wrong -- should use standard names:
 xvideos_user_id       # -> uid

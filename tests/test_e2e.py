@@ -2065,6 +2065,9 @@ def test_bunq_me_api():
     assert info.get('username', '').lower() == 'ali'
     assert info.get('fullname')
     assert info.get('image', '').startswith('https://')
+    assert info.get('image_bg', '').startswith('https://')
+    # image is the profile picture (label_user), not the page background (alias)
+    assert info['image'] != info['image_bg']
     supported = {'DE', 'FR', 'IE', 'ES', 'IT', 'NL'}
     assert info.get('country_code') in supported
     assert re.fullmatch(r'[A-Z]{2}\d{2}[A-Z0-9]{10,30}', info.get('iban', ''))
@@ -2075,3 +2078,26 @@ def test_bunq_me_api():
     body, status = _bunq_me_profile('noonewouldeverusethis7')
     assert status == 404
     assert extract(body) == {}
+
+
+def test_revolut_me_api():
+    """Revolut.me API"""
+    import re
+
+    assert mutate_url('https://revolut.me/adamp')[0][0] == 'https://revolut.me/api/web-profile/adamp'
+
+    body, status = parse('https://revolut.me/api/web-profile/adamp')
+    assert status == 200
+    info = extract(body)
+
+    # Shape-only assertions: a private person's payment profile.
+    assert info.get('_extractor') == 'Revolut.me API'
+    assert info.get('username') == 'adamp'
+    assert info.get('fullname')
+    assert info.get('image') == 'https://revolut.me/api/web-profile/adamp/picture'
+    assert re.fullmatch(r'[A-Z]{2}', info.get('country_code', ''))
+    assert re.fullmatch(r'[A-Z]{3}', info.get('revolut_base_currency', ''))
+    assert info.get('revolut_plan')
+
+    body, status = parse('https://revolut.me/api/web-profile/noonewouldeverusethis7')
+    assert status == 404
