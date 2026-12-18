@@ -2981,3 +2981,66 @@ def test_mybb_get_users_fixture():
     assert info['uid'] == '76'
     assert info['username'] == 'GroznyBorz'
     assert extract('[]') == {}
+
+
+def test_bbpress_user_fixture():
+    """bbPress 2.6 reuses the forum-role class for "Registered:", so the role is the
+    last such row; labels are localised, values follow the colon; a lazy-loaded
+    avatar is read from data-lazy-src."""
+    page = '''<div id="bbp-single-user-details"><div id="bbp-user-avatar"><span class="vcard">
+    <a class="url fn n" href="https://f.example/forums/users/jan-v/" title="Jan V" rel="me">
+    <img src="data:image/svg+xml,%3Csvg%3E" data-lazy-src="https://secure.gravatar.com/avatar/abc?s=150"></a></span></div>
+    <span class="vcard bbp-user-profile-link"><a href="https://f.example/forums/users/jan-v/">Profiel</a></span></div>
+    <div id="bbp-user-profile" class="bbp-user-profile"><p class="bbp-user-forum-role">Geregistreerd: 5 jaar geleden</p>
+    <p class="bbp-user-last-activity">Laatste activiteit: 3 weken geleden</p>
+    <p class="bbp-user-topic-count">Onderwerpen: 2</p><p class="bbp-user-reply-count">Reacties: 1.014</p>
+    <p class="bbp-user-forum-role">Forumrol: Deelnemer</p></div>'''
+    info = extract(page)
+    assert info['_extractor'] == 'bbPress user'
+    assert info['username'] == 'jan-v'
+    assert info['fullname'] == 'Jan V'
+    assert info['image'] == 'https://secure.gravatar.com/avatar/abc?s=150'
+    assert info['bbpress_role'] == 'Deelnemer'
+    assert info['created_at'] == '5 jaar geleden'
+    assert info['latest_activity_at'] == '3 weken geleden'
+    assert info['bbpress_topics_count'] == '2'
+    assert info['posts_count'] == '1014'
+
+
+def test_vbulletin3_profile_stats():
+    """vB3: name is the h1's own text (not the status text or a template comment),
+    title is the h2, posts open the first statistics group, the timed value of the
+    next group is the last activity and the dated one the join date."""
+    page = '''<html>vBulletin<td id="username_box"><h1>Shadow <!-- BEGIN TEMPLATE: x --><span class="smallfont">Shadow is offline</span></h1>
+    <h2>Coder</h2></td><a href="member.php?u=1">x</a><script>var RELPATH = "member.php?u=1";</script>
+    <fieldset class="statistics_group"><ul><li><span class="shade">Всего сообщений:</span> 1,051</li>
+    <li><span class="shade">Сообщений в день:</span> 0.01</li></ul></fieldset>
+    <fieldset class="statistics_group"><ul><li><span class="shade">Последняя активность:</span> 24.05.2026 <span class="time">06:15</span></li>
+    <li><span class="shade">Регистрация:</span> 22.11.2015</li><li><span class="shade">Реферралы:</span> 3</li></ul></fieldset></html>'''
+    info = extract(page)
+    assert info['_extractor'] == 'vBulletinEngine'
+    assert info['uid'] == '1'
+    assert info['username'] == 'Shadow'
+    assert info['vbulletin_title'] == 'Coder'
+    assert info['posts_count'] == '1051'
+    assert info['created_at'] == '22.11.2015'
+    assert info['latest_activity_at'] == '24.05.2026 06:15'
+
+
+def test_vbulletin4_profile_stats():
+    """vB4: stats are dl rows grouped under h5 headings; old vB3.0-3.6 pages name
+    the member in the tcat heading."""
+    page = '''<html>vBulletin<span id="userinfo"><span class="member_username">Brainiac</span><span class="usertitle">Lid</span></span>
+    <div id="view-stats"><h5>Totaal</h5><dl class="blockrow stats"><dt>Totaal aantal reacties</dt><dd> 23</dd></dl>
+    <dl class="blockrow stats"><dt>Berichten per dag</dt><dd> 0,44</dd></dl><h5>Algemeen</h5>
+    <dl class="blockrow stats"><dt>Laatst actief</dt><dd> Vandaag <span class="time">17:20</span></dd></dl>
+    <dl class="blockrow stats"><dt>Lid sinds</dt><dd> 27-10-2026</dd></dl></div></html>'''
+    info = extract(page)
+    assert info['username'] == 'Brainiac'
+    assert info['vbulletin_title'] == 'Lid'
+    assert info['posts_count'] == '23'
+    assert info['created_at'] == '27-10-2026'
+    assert info['latest_activity_at'] == 'Vandaag 17:20'
+
+    old = '<html>vBulletin<table><tr><td class="tcat">Просмотр профиля<span class="normal">: Izzi</span></td></tr></table></html>'
+    assert extract(old)['username'] == 'Izzi'
