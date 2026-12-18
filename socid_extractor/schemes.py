@@ -362,6 +362,27 @@ def _xenforo_profile(page):
     })
 
 
+def _flarum_user(page):
+    """A Flarum page carries its JSON:API document: Flarum 1.x in
+    <script id="flarum-json-payload">, older builds inline in app.load({...}).
+    Returns the user resource with its group names folded in, or {} when the
+    page is not a user profile (a discussion, the index, an error page)."""
+    raw = _search_group(r'<script id="flarum-json-payload" type="application/json">([\s\S]*?)</script>', page)
+    if raw is None:
+        raw = _search_group(r'app\.load\((\{[\s\S]*?\})\);?\s*(?:flarum|app)\.', page)
+    try:
+        doc = json.loads(raw or '').get('apiDocument') or {}
+    except ValueError:
+        return {}
+    user = doc.get('data')
+    if not isinstance(user, dict) or user.get('type') != 'users':
+        return {}
+    group_ids = {g.get('id') for g in ((user.get('relationships') or {}).get('groups') or {}).get('data') or []}
+    groups = [i.get('attributes', {}).get('nameSingular') for i in doc.get('included') or []
+              if i.get('type') == 'groups' and i.get('id') in group_ids]
+    return {**(user.get('attributes') or {}), 'id': user.get('id'), 'groups': [g for g in groups if g]}
+
+
 def _invision_find_member(data):
     """Invision's findMember AJAX answer lists every member whose name starts
     with (or, on some boards, contains) the query. The page does not say what
@@ -5857,6 +5878,30 @@ schemes = {
     # phpBB has no public API either. One scheme reads the three pages a board
     # answers about a member: the member list filtered by name, the author
     # search, and the profile itself.
+    'Flarum user': {
+        'flags': ['flarum', '"apiDocument"', '"type":"users"'],
+        'regex': r'^([\s\S]+)$',
+        'extract_json': True,
+        'transforms': [
+            _flarum_user,
+            json.dumps,
+        ],
+        'fields': {
+            'uid': lambda x: x.get('id'),
+            'username': lambda x: x.get('username'),
+            'fullname': lambda x: x.get('displayName') if x.get('displayName') != x.get('username') else None,
+            'image': lambda x: x.get('avatarUrl'),
+            'bio': lambda x: x.get('bio'),
+            'created_at': lambda x: x.get('joinTime'),
+            'latest_activity_at': lambda x: x.get('lastSeenAt'),
+            'posts_count': lambda x: x.get('commentCount'),
+            'flarum_discussion_count': lambda x: x.get('discussionCount'),
+            'follower_count': lambda x: x.get('followerCount'),
+            'following_count': lambda x: x.get('followingCount'),
+            'views_count': lambda x: x.get('profileViewsCount'),
+            'groups': lambda x: x.get('groups'),
+        },
+    },
     'Invision findMember API': {
         'url_hints': ('controller=ajax&do=findMember',),
         'flags': ['[{"id":', '"value":"', '"extra":"', '"photo":"'],

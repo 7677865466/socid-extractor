@@ -2810,3 +2810,30 @@ def test_invision_find_member_fixture():
     assert 'username' not in extract(json.dumps(separators=(',', ':'), obj=[
         {"id": 1, "value": "anna", "name": "anna", "extra": "", "photo": ""},
         {"id": 2, "value": "bob", "name": "bob", "extra": "", "photo": ""}]))
+
+
+def test_flarum_user_fixture():
+    """Older Flarum builds inline the payload in app.load(...); group names come
+    from the included resources; a page whose document is not a user yields nothing."""
+    doc = {
+        "apiDocument": {
+            "data": {"type": "users", "id": "7", "attributes": {
+                "username": "jan", "displayName": "Jan V", "avatarUrl": "https://f.example/a.png",
+                "joinTime": "2020-01-02T03:04:05+00:00", "commentCount": 12, "discussionCount": 3},
+                "relationships": {"groups": {"data": [{"type": "groups", "id": "4"}]}}},
+            "included": [{"type": "groups", "id": "4", "attributes": {"nameSingular": "Mod"}},
+                         {"type": "groups", "id": "1", "attributes": {"nameSingular": "Admin"}}]}}
+    page = ('<html><script>flarum.core.app.load(' + json.dumps(doc, separators=(',', ':'))
+            + ');flarum.core.app.bootExtensions(flarum.extensions);</script></html>')
+    info = extract(page)
+    assert info['_extractor'] == 'Flarum user'
+    assert info['uid'] == '7'
+    assert info['fullname'] == 'Jan V'
+    assert info['posts_count'] == '12'
+    assert info['flarum_discussion_count'] == '3'
+    assert info['groups'] == "['Mod']"
+
+    doc['apiDocument']['data'] = {"type": "discussions", "id": "1", "attributes": {}}
+    page = ('<script id="flarum-json-payload" type="application/json">'
+            + json.dumps(doc, separators=(',', ':')) + '</script>"type":"users"')
+    assert extract(page).get('_extractor') != 'Flarum user'
