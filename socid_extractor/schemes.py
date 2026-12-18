@@ -362,6 +362,19 @@ def _xenforo_profile(page):
     })
 
 
+def _invision_find_member(data):
+    """Invision's findMember AJAX answer lists every member whose name starts
+    with (or, on some boards, contains) the query. The page does not say what
+    was asked, but the member asked for is the one whose name is contained in
+    all the others."""
+    members = [m for m in data if isinstance(m, dict) and m.get('id') and m.get('value')]
+    for m in members:
+        name = m['value'].lower()
+        if all(name in o['value'].lower() for o in members):
+            return m
+    return {}
+
+
 def _smf_blocks(soup):
     """SMF profile summary: #detailedinfo holds <dl> blocks of localised
     <dt>label</dt><dd>value</dd> pairs, so values are told apart by shape and
@@ -5844,6 +5857,26 @@ schemes = {
     # phpBB has no public API either. One scheme reads the three pages a board
     # answers about a member: the member list filtered by name, the author
     # search, and the profile itself.
+    'Invision findMember API': {
+        'url_hints': ('controller=ajax&do=findMember',),
+        'flags': ['[{"id":', '"value":"', '"extra":"', '"photo":"'],
+        # the id is a string in IPS 4.x and a number in later versions
+        'regex': r'^\s*(\[\{"id":"?\d+"?,"value":[\s\S]*\])\s*$',
+        'extract_json': True,
+        'transforms': [
+            json.loads,
+            _invision_find_member,
+            json.dumps,
+        ],
+        'fields': {
+            'uid': lambda x: str(x['id']) if x.get('id') is not None else None,
+            'username': lambda x: x.get('value'),
+            'invision_group': lambda x: html.unescape(re.sub(r'<[^>]+>', '', x.get('extra') or '')).strip() or None,
+            # members without a picture get a letter avatar (data: URI) or the default photo
+            'image': lambda x: x.get('photo') if (x.get('photo') or '').startswith('http')
+            and '_default_photo.' not in x['photo'] else None,
+        },
+    },
     'SMF profile': {
         'url_hints': ('action=profile',),
         'flags': ['id="basicinfo"', 'id="detailedinfo"', 'action=profile;area=showposts;u='],
