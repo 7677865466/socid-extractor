@@ -362,6 +362,37 @@ def _xenforo_profile(page):
     })
 
 
+def _phpbb_search_activity(page, posts):
+    """What an author search shows besides the identity, read from markup only.
+
+    Results are newest first, so the first post's date is the latest activity;
+    it stays in the board's own language and format. The heading holds the
+    total number of hits ("Search found 134 matches", "Die Suche ergab 134
+    Treffer"): only its number is read. Forum and topic names come from the
+    viewforum/viewtopic links in each post's header, in order of appearance.
+    """
+    def unique(values):
+        return list(dict.fromkeys(v for v in values if v))
+
+    def link_texts(pattern):
+        return unique(html.unescape(re.sub(r'<[^>]+>', '', t)).strip()
+                      for block in posts for t in re.findall(pattern, block))
+
+    first = posts[0]
+    date = (_search_group(r'<dd class="search-result-date">\s*([^<]+?)\s*</dd>', first)
+            # older themes put the date in the first plain <dd>
+            or _search_group(r'</dt>\s*<dd>\s*([^<]*\d[^<]*?)\s*</dd>', first))
+    heading = _search_group(r'<h2 class="searchresults-title">([^<]*)</h2>', page)
+    matches = _search_group(r'(\d+(?:[.,\s\u00a0\u202f]\d{3})*)', heading) if heading else None
+    return {
+        'last_posts_count': len(posts),
+        'latest_activity_at': date,
+        'phpbb_search_matches': re.sub(r'\D', '', matches) if matches else None,
+        'phpbb_forums': link_texts(r'<a href="[^"]*viewforum\.php\?[^"]*"[^>]*>([\s\S]*?)</a>'),
+        'phpbb_topics': link_texts(r'<a href="[^"]*viewtopic\.php\?(?:[^"]*?(?:&amp;|&))?t=\d+[^"]*"[^>]*>([\s\S]*?)</a>'),
+    }
+
+
 def _phpbb_profile(page):
     """Read what a phpBB board shows about one member, which has no API behind it.
 
@@ -402,7 +433,7 @@ def _phpbb_profile(page):
         uids = {_search_group(member_link, block) for block in posts} - {None}
         if None in names or len(names) != 1 or len(uids) != 1:
             return '{}'
-        return json.dumps({'uid': uids.pop(), 'username': names.pop()})
+        return json.dumps({'uid': uids.pop(), 'username': names.pop(), **_phpbb_search_activity(page, posts)})
 
     # the member list filtered by name: exactly one row names a member
     listing = re.search(r'<table[^>]*id="memberlist"[\s\S]*?</table>', page)
@@ -5773,6 +5804,11 @@ schemes = {
             'created_at': lambda x: x.get('created_at'),
             'posts_count': lambda x: x.get('posts_count'),
             'website': lambda x: x.get('website'),
+            'last_posts_count': lambda x: x.get('last_posts_count'),
+            'latest_activity_at': lambda x: x.get('latest_activity_at'),
+            'phpbb_search_matches': lambda x: x.get('phpbb_search_matches'),
+            'phpbb_forums': lambda x: x.get('phpbb_forums'),
+            'phpbb_topics': lambda x: x.get('phpbb_topics'),
         },
     },
 }
