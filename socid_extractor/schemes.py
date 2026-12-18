@@ -436,15 +436,15 @@ def _flarum_user(page):
     return {**(user.get('attributes') or {}), 'id': user.get('id'), 'groups': [g for g in groups if g]}
 
 
-def _invision_find_member(data):
-    """Invision's findMember AJAX answer lists every member whose name starts
-    with (or, on some boards, contains) the query. The page does not say what
-    was asked, but the member asked for is the one whose name is contained in
-    all the others."""
-    members = [m for m in data if isinstance(m, dict) and m.get('id') and m.get('value')]
+def _searched_member(data, name_key):
+    """Member-name autocomplete endpoints (Invision findMember, MyBB get_users)
+    list every member whose name starts with (on some boards: contains) the
+    query. The answer does not say what was asked, but the member asked for is
+    the one whose name is contained in all the others."""
+    members = [m for m in data if isinstance(m, dict) and m.get(name_key)] if isinstance(data, list) else []
     for m in members:
-        name = m['value'].lower()
-        if all(name in o['value'].lower() for o in members):
+        name = str(m[name_key]).lower()
+        if all(name in str(o[name_key]).lower() for o in members):
             return m
     return {}
 
@@ -5976,6 +5976,21 @@ schemes = {
             'groups': lambda x: x.get('groups'),
         },
     },
+    'MyBB get_users API': {
+        'url_hints': ('xmlhttp.php?action=get_users',),
+        'flags': ['[{"uid":"', '"id":"', '"text":"'],
+        'regex': r'^\s*(\[\{"uid":"\d+","id":[\s\S]*\])\s*$',
+        'extract_json': True,
+        'transforms': [
+            json.loads,
+            lambda x: _searched_member(x, 'id'),
+            json.dumps,
+        ],
+        'fields': {
+            'uid': lambda x: x.get('uid'),
+            'username': lambda x: x.get('id'),
+        },
+    },
     'Invision findMember API': {
         'url_hints': ('controller=ajax&do=findMember',),
         'flags': ['[{"id":', '"value":"', '"extra":"', '"photo":"'],
@@ -5984,7 +5999,7 @@ schemes = {
         'extract_json': True,
         'transforms': [
             json.loads,
-            _invision_find_member,
+            lambda x: _searched_member(x, 'value'),
             json.dumps,
         ],
         'fields': {

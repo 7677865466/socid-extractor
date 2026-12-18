@@ -2886,3 +2886,13 @@ def test_discuz_space_fixture():
     assert info['latest_activity_at'] == '2026-12-6 17:54'
 
     assert 'uid' not in extract(page.replace('id="a_sendpm_7"', 'id="a_sendpm_8"'))
+
+
+def test_mybb_get_users_fixture():
+    """get_users is a prefix search; the queried member's name is contained in all others."""
+    body = '[{"uid":"76","id":"GroznyBorz","text":"GroznyBorz"},{"uid":"330","id":"GroznyBorzYouTube","text":"GroznyBorzYouTube"}]'
+    info = extract(body)
+    assert info['_extractor'] == 'MyBB get_users API'
+    assert info['uid'] == '76'
+    assert info['username'] == 'GroznyBorz'
+    assert extract('[]') == {}

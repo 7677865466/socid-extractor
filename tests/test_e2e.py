@@ -1948,3 +1948,11 @@ def test_discuz_space():
     assert info.get('username') == 'zxw'
     assert info.get('created_at') == '2011-11-18 20:44'
     assert '管理员' in info.get('groups')
+
+
+def test_mybb_get_users():
+    """MyBB get_users API"""
+    info = extract(parse('https://alfa-power.de/xmlhttp.php?action=get_users&query=admin')[0])
+
+    assert info.get('uid') == '1'
+    assert info.get('username') == 'admin'
