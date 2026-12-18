@@ -466,6 +466,13 @@ def _xenforo_profile(page):
     def digits(value):
         return re.sub(r'[^0-9]', '', value) or None if value else None
 
+    # og:url carries the URL slug, which XenForo lower-cases and strips of
+    # punctuation; the member header shows the name as the member wrote it
+    shown = find(r'class="memberHeader-name"[\s\S]*?class="username[^"]*"[^>]*>([\s\S]*?)</span>\s*(?:</span>|<)')
+    shown = html.unescape(re.sub(r'<[^>]+>', '', shown)).strip() if shown else None
+    if shown:
+        username = shown
+
     # XenForo 2 renders "Last seen" in <dd dir="auto"> and "Joined" in a plain
     # <dd>, in whichever order the theme puts them; XenForo 1 has neither.
     joined = find(r'<dd>\s*<time[^>]*datetime="([^"]+)"')
