@@ -1956,3 +1956,14 @@ def test_mybb_get_users():
 
     assert info.get('uid') == '1'
     assert info.get('username') == 'admin'
+
+
+def test_bbpress_user():
+    """bbPress user"""
+    info = extract(parse('https://www.vorpx.com/forums/users/ice-2/')[0])
+
+    assert info.get('username') == 'ice-2'
+    assert info.get('fullname') == 'Ice'
+    assert info.get('bbpress_role') == 'Participant'
+    assert 'years' in info.get('created_at')
+    assert int(info.get('posts_count')) >= 14

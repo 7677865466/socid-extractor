@@ -2896,3 +2896,27 @@ def test_mybb_get_users_fixture():
     assert info['uid'] == '76'
     assert info['username'] == 'GroznyBorz'
     assert extract('[]') == {}
+
+
+def test_bbpress_user_fixture():
+    """bbPress 2.6 reuses the forum-role class for "Registered:", so the role is the
+    last such row; labels are localised, values follow the colon; a lazy-loaded
+    avatar is read from data-lazy-src."""
+    page = '''<div id="bbp-single-user-details"><div id="bbp-user-avatar"><span class="vcard">
+    <a class="url fn n" href="https://f.example/forums/users/jan-v/" title="Jan V" rel="me">
+    <img src="data:image/svg+xml,%3Csvg%3E" data-lazy-src="https://secure.gravatar.com/avatar/abc?s=150"></a></span></div>
+    <span class="vcard bbp-user-profile-link"><a href="https://f.example/forums/users/jan-v/">Profiel</a></span></div>
+    <div id="bbp-user-profile" class="bbp-user-profile"><p class="bbp-user-forum-role">Geregistreerd: 5 jaar geleden</p>
+    <p class="bbp-user-last-activity">Laatste activiteit: 3 weken geleden</p>
+    <p class="bbp-user-topic-count">Onderwerpen: 2</p><p class="bbp-user-reply-count">Reacties: 1.014</p>
+    <p class="bbp-user-forum-role">Forumrol: Deelnemer</p></div>'''
+    info = extract(page)
+    assert info['_extractor'] == 'bbPress user'
+    assert info['username'] == 'jan-v'
+    assert info['fullname'] == 'Jan V'
+    assert info['image'] == 'https://secure.gravatar.com/avatar/abc?s=150'
+    assert info['bbpress_role'] == 'Deelnemer'
+    assert info['created_at'] == '5 jaar geleden'
+    assert info['latest_activity_at'] == '3 weken geleden'
+    assert info['bbpress_topics_count'] == '2'
+    assert info['posts_count'] == '1014'

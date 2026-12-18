@@ -373,6 +373,29 @@ def _xenforo_profile(page):
     })
 
 
+def _bbp_value(soup, css, index=0):
+    """bbPress profile rows read "<localised label>: <value>"; keep the value."""
+    rows = soup.select('#bbp-user-profile ' + css)
+    if not rows or len(rows) <= index and index >= 0:
+        return None
+    text = rows[index].get_text(' ', strip=True)
+    return (text.split(':', 1)[1] if ':' in text else text).strip() or None
+
+
+def _bbp_avatar(soup):
+    """Lazy-loading themes put a data: placeholder in src and the picture in data-*."""
+    img = soup.select_one('#bbp-user-avatar img')
+    for attr in ('src', 'data-lazy-src', 'data-src'):
+        if img and (img.get(attr) or '').startswith(('http', '//')):
+            return img[attr]
+    return None
+
+
+def _bbp_count(soup, css):
+    return _search_group(r'(\d[\d.,\s]*)$', _bbp_value(soup, css) or '').replace(',', '').replace('.', '').replace(' ', '') or None \
+        if _bbp_value(soup, css) else None
+
+
 def _discuz_space(page):
     """Read a Discuz! member space (home.php?mod=space&username=<name>). Labels
     are in the board's language (mostly Chinese), so values are found by
@@ -5931,6 +5954,25 @@ schemes = {
     # phpBB has no public API either. One scheme reads the three pages a board
     # answers about a member: the member list filtered by name, the author
     # search, and the profile itself.
+    'bbPress user': {
+        'url_hints': ('/users/',),
+        'flags': ['id="bbp-user-profile"', 'bbp-user-profile-link'],
+        'bs': True,
+        'fields': {
+            'username': lambda x: _search_group(r'/users/([^/]+)/?$', x.select_one('.bbp-user-profile-link a')['href']),
+            'fullname': lambda x: x.select_one('#bbp-user-avatar a')['title'].strip() or None,
+            'image': lambda x: _bbp_avatar(x),
+            'bio': lambda x: x.select_one('#bbp-user-profile .bbp-user-description').get_text(' ', strip=True) or None,
+            # bbPress 2.6 prints "Registered: ..." with the forum-role class too,
+            # ahead of the real role, so the role is the last row of that class
+            'bbpress_role': lambda x: _bbp_value(x, '.bbp-user-forum-role', -1),
+            'created_at': lambda x: _bbp_value(x, '.bbp-user-forum-role', 0)
+            if len(x.select('#bbp-user-profile .bbp-user-forum-role')) > 1 else None,
+            'latest_activity_at': lambda x: _bbp_value(x, '.bbp-user-last-activity'),
+            'bbpress_topics_count': lambda x: _bbp_count(x, '.bbp-user-topic-count'),
+            'posts_count': lambda x: _bbp_count(x, '.bbp-user-reply-count'),
+        },
+    },
     'Discuz! space': {
         'url_hints': ('mod=space',),
         'flags': ['mod=space&', 'mod=spacecp&', 'id="a_sendpm_'],
