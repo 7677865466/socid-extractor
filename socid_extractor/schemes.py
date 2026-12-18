@@ -6053,6 +6053,23 @@ schemes = {
     # phpBB has no public API either. One scheme reads the three pages a board
     # answers about a member: the member list filtered by name, the author
     # search, and the profile itself.
+    'Vanilla profile': {
+        'url_hints': ('/profile/',),
+        'flags': ['<dl class="About">', 'class="Joined"', 'ProfilePhoto'],
+        'bs': True,
+        'fields': {
+            # Vanilla keeps English class names on every About row, whatever the language
+            'username': lambda x: x.select_one('dl.About dd.Name').get_text(strip=True) or None,
+            'created_at': lambda x: x.select_one('dl.About dd.Joined time')['datetime'],
+            'latest_activity_at': lambda x: x.select_one('dl.About dd.LastActive time')['datetime'],
+            'vanilla_visits': lambda x: re.sub(r'\D', '', x.select_one('dl.About dd.Visits').get_text()) or None,
+            'groups': lambda x: [r.strip() for r in x.select_one('dl.About dd.Roles').get_text().split(',') if r.strip()],
+            'location': lambda x: x.select_one('dl.About dd.Location').get_text(strip=True) or None,
+            'image': lambda x: x.select_one('img.ProfilePhotoLarge')['src'],
+            'posts_count': lambda x: re.sub(r'\D', '', x.select_one('.FilterMenu li.Comments .Count').get_text()) or None,
+            'vanilla_discussions_count': lambda x: re.sub(r'\D', '', x.select_one('.FilterMenu li.Discussions .Count').get_text()) or None,
+        },
+    },
     'bbPress user': {
         'url_hints': ('/users/',),
         'flags': ['id="bbp-user-profile"', 'bbp-user-profile-link'],

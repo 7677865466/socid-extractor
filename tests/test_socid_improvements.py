@@ -2980,3 +2980,24 @@ def test_phpbb_subsilver2_memberlist():
     assert info['phpbb_rank'] == 'Site Admin'
     assert info['website'] == 'http://www.photo-reichmann.de'
     assert extract(header.replace('sk=c', 'sk=a') + row) == {}
+
+
+def test_vanilla_profile_fixture():
+    """Vanilla About rows keep English class names whatever the board's language."""
+    page = '''<div class="Profile"><dl class="About"><dt class="Name">Gebruiker</dt><dd class="Name">jan</dd>
+    <dt class="Joined">Lid sinds</dt><dd class="Joined"><time datetime="2018-10-10T13:12:30+00:00">okt</time></dd>
+    <dt class="Visits">Bezoeken</dt><dd class="Visits">6.507</dd>
+    <dt class="LastActive">Actief</dt><dd class="LastActive"><time datetime="2026-12-18T11:12:56+00:00">dec</time></dd>
+    <dt class="Roles">Rollen</dt><dd class="Roles">Member, Moderator</dd></dl></div>
+    <ul class="FilterMenu"><li class="Discussions"><span class="Count">343</span></li><li class="Comments"><span class="Count">1.024</span></li></ul>
+    <img src="https://f.example/uploads/userpics/p.jpg" class="ProfilePhotoLarge" />'''
+    info = extract(page)
+    assert info['_extractor'] == 'Vanilla profile'
+    assert info['username'] == 'jan'
+    assert info['created_at'] == '2018-10-10T13:12:30+00:00'
+    assert info['latest_activity_at'] == '2026-12-18T11:12:56+00:00'
+    assert info['vanilla_visits'] == '6507'
+    assert info['groups'] == "['Member', 'Moderator']"
+    assert info['posts_count'] == '1024'
+    assert info['vanilla_discussions_count'] == '343'
+    assert info['image'] == 'https://f.example/uploads/userpics/p.jpg'

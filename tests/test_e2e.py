@@ -1976,3 +1976,12 @@ def test_phpbb_subsilver2():
     assert info.get('uid') == '7'
     assert info.get('username') == 'Bionic'
     assert info.get('phpbb_rank') == 'Site Admin'
+
+
+def test_vanilla_profile():
+    """Vanilla profile"""
+    info = extract(parse('https://forum.millumin.com/profile/swcreative')[0])
+
+    assert info.get('username') == 'swcreative'
+    assert info.get('created_at') == '2013-10-09T20:10:08+00:00'
+    assert info.get('groups') == "['Member']"
