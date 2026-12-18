@@ -270,6 +270,14 @@
 265 | XenForo | [xenforo](https://github.com/soxoj/socid-extractor/search?q=test_xenforo) |  |
 266 | Lemmy API | [lemmy_api](https://github.com/soxoj/socid-extractor/search?q=test_lemmy_api) |  |
 267 | NodeBB API | [nodebb_api](https://github.com/soxoj/socid-extractor/search?q=test_nodebb_api) |  |
-268 | phpBB | [phpbb](https://github.com/soxoj/socid-extractor/search?q=test_phpbb), [phpbb_author_search](https://github.com/soxoj/socid-extractor/search?q=test_phpbb_author_search) | requests from GitHub Actions CI servers are blocked |
+268 | Vanilla profile | [vanilla_profile](https://github.com/soxoj/socid-extractor/search?q=test_vanilla_profile) |  |
+269 | bbPress user | [bbpress_user](https://github.com/soxoj/socid-extractor/search?q=test_bbpress_user) |  |
+270 | Discuz! space | [discuz_space](https://github.com/soxoj/socid-extractor/search?q=test_discuz_space) |  |
+271 | Flarum user | [flarum_user](https://github.com/soxoj/socid-extractor/search?q=test_flarum_user) |  |
+272 | MyBB get_users API | [mybb_get_users](https://github.com/soxoj/socid-extractor/search?q=test_mybb_get_users) |  |
+273 | Invision findMember API | [invision_find_member](https://github.com/soxoj/socid-extractor/search?q=test_invision_find_member) |  |
+274 | SMF profile | [smf_profile](https://github.com/soxoj/socid-extractor/search?q=test_smf_profile) |  |
+275 | phpBB | [phpbb](https://github.com/soxoj/socid-extractor/search?q=test_phpbb), [phpbb_author_search](https://github.com/soxoj/socid-extractor/search?q=test_phpbb_author_search) | requests from GitHub Actions CI servers are blocked |
+276 | phpBB (subsilver2) | [phpbb_subsilver2](https://github.com/soxoj/socid-extractor/search?q=test_phpbb_subsilver2) |  |
 
-The table has been updated at 2026-10-24 23:51:39.068583 UTC
+The table has been updated at 2026-12-18 21:23:52.573452 UTC
