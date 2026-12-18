@@ -523,15 +523,15 @@ def _discuz_space(page):
         'username': username,
         'image': avatar if avatar and 'noavatar' not in avatar else None,
         'friends_count': count(r'friend'),
-        'posts_count': count(r'thread&(?:amp;)?view=me&(?:amp;)?type=reply'),
-        'discuz_threads_count': count(r'thread&(?:amp;)?view=me&(?:amp;)?type=thread'),
+        'replies_count': count(r'thread&(?:amp;)?view=me&(?:amp;)?type=reply'),
+        'topics_count': count(r'thread&(?:amp;)?view=me&(?:amp;)?type=thread'),
         'groups': list(dict.fromkeys(g for g in groups if g)),
         'created_at': dates[0] if dates else None,
         'latest_activity_at': dates[1] if len(dates) > 1 else None,
     }
 
 
-def _flarum_user(page):
+def _flarum_page_user(page):
     """A Flarum page carries its JSON:API document: Flarum 1.x in
     <script id="flarum-json-payload">, older builds inline in app.load({...}).
     Returns the user resource with its group names folded in, or {} when the
@@ -646,7 +646,7 @@ def _phpbb_subsilver_member(page):
         'username': html.unescape(member.group(2)).strip(),
         'created_at': text(cells[2]),
         'posts_count': re.sub(r'\D', '', posts) if posts and re.fullmatch(r'[\d.,\s]+', posts) else None,
-        'phpbb_rank': _search_group(r'<img[^>]*\balt="([^"]+)"', cells[4]) or text(cells[4]),
+        'role': _search_group(r'<img[^>]*\balt="([^"]+)"', cells[4]) or text(cells[4]),
         'website': _search_group(r'<a href="(https?://[^"]+)"', cells[-1]),
     }
 
@@ -676,9 +676,9 @@ def _phpbb_search_activity(page, posts):
     return {
         'last_posts_count': len(posts),
         'latest_activity_at': date,
-        'phpbb_search_matches': re.sub(r'\D', '', matches) if matches else None,
-        'phpbb_forums': link_texts(r'<a href="[^"]*viewforum\.php\?[^"]*"[^>]*>([\s\S]*?)</a>'),
-        'phpbb_topics': link_texts(r'<a href="[^"]*viewtopic\.php\?(?:[^"]*?(?:&amp;|&))?t=\d+[^"]*"[^>]*>([\s\S]*?)</a>'),
+        'posts_count': re.sub(r'\D', '', matches) if matches else None,
+        'forums': link_texts(r'<a href="[^"]*viewforum\.php\?[^"]*"[^>]*>([\s\S]*?)</a>'),
+        'topics': link_texts(r'<a href="[^"]*viewtopic\.php\?(?:[^"]*?(?:&amp;|&))?t=\d+[^"]*"[^>]*>([\s\S]*?)</a>'),
     }
 
 
@@ -2796,7 +2796,7 @@ schemes = {
             'uid': _vbulletin_uid,
             'username': _vbulletin_username,
             'image': lambda x: x.find('span', {'class': 'avatarcontainer'}).find('img').get('src'),
-            'vbulletin_title': _vbulletin_title,
+            'role': _vbulletin_title,
             'posts_count': _vbulletin_posts,
             'created_at': lambda x: _vbulletin_dates(x)[0],
             'latest_activity_at': lambda x: _vbulletin_dates(x)[1],
@@ -6418,8 +6418,8 @@ schemes = {
             'username': lambda x: x.get('username'),
             'image': lambda x: x.get('image'),
             'friends_count': lambda x: x.get('friends_count'),
-            'posts_count': lambda x: x.get('posts_count'),
-            'discuz_threads_count': lambda x: x.get('discuz_threads_count'),
+            'replies_count': lambda x: x.get('replies_count'),
+            'topics_count': lambda x: x.get('topics_count'),
             'groups': lambda x: x.get('groups'),
             'created_at': lambda x: x.get('created_at'),
             'latest_activity_at': lambda x: x.get('latest_activity_at'),
@@ -6430,7 +6430,7 @@ schemes = {
         'regex': r'^([\s\S]+)$',
         'extract_json': True,
         'transforms': [
-            _flarum_user,
+            _flarum_page_user,
             json.dumps,
         ],
         'fields': {
@@ -6442,7 +6442,7 @@ schemes = {
             'created_at': lambda x: x.get('joinTime'),
             'latest_activity_at': lambda x: x.get('lastSeenAt'),
             'posts_count': lambda x: x.get('commentCount'),
-            'flarum_discussion_count': lambda x: x.get('discussionCount'),
+            'topics_count': lambda x: x.get('discussionCount'),
             'follower_count': lambda x: x.get('followerCount'),
             'following_count': lambda x: x.get('followingCount'),
             'views_count': lambda x: x.get('profileViewsCount'),
@@ -6478,7 +6478,7 @@ schemes = {
         'fields': {
             'uid': lambda x: str(x['id']) if x.get('id') is not None else None,
             'username': lambda x: x.get('value'),
-            'invision_group': lambda x: html.unescape(re.sub(r'<[^>]+>', '', x.get('extra') or '')).strip() or None,
+            'role': lambda x: html.unescape(re.sub(r'<[^>]+>', '', x.get('extra') or '')).strip() or None,
             # members without a picture get a letter avatar (data: URI) or the default photo
             'image': lambda x: x.get('photo') if (x.get('photo') or '').startswith('http')
             and '_default_photo.' not in x['photo'] else None,
@@ -6491,7 +6491,7 @@ schemes = {
         'fields': {
             'uid': lambda x: _search_group(r'area=showposts;u=(\d+)', x.find('a', href=re.compile(r'area=showposts;u=\d+'))['href']),
             'username': lambda x: x.select_one('#basicinfo .username h4').find(string=True, recursive=False).strip(),
-            'smf_position': lambda x: x.select_one('#basicinfo .username .position').get_text(strip=True) or None,
+            'role': lambda x: x.select_one('#basicinfo .username .position').get_text(strip=True) or None,
             'image': lambda x: x.select_one('#basicinfo img.avatar')['src'],
             'website': _smf_website,
             'links': lambda x: _smf_links(x) or None,
@@ -6514,9 +6514,8 @@ schemes = {
             'website': lambda x: x.get('website'),
             'last_posts_count': lambda x: x.get('last_posts_count'),
             'latest_activity_at': lambda x: x.get('latest_activity_at'),
-            'phpbb_search_matches': lambda x: x.get('phpbb_search_matches'),
-            'phpbb_forums': lambda x: x.get('phpbb_forums'),
-            'phpbb_topics': lambda x: x.get('phpbb_topics'),
+            'forums': lambda x: x.get('forums'),
+            'topics': lambda x: x.get('topics'),
         },
     },
     'Gitea / Forgejo': {
@@ -6601,7 +6600,7 @@ schemes = {
             'username': lambda x: x.get('username'),
             'created_at': lambda x: x.get('created_at'),
             'posts_count': lambda x: x.get('posts_count'),
-            'phpbb_rank': lambda x: x.get('phpbb_rank'),
+            'role': lambda x: x.get('role'),
             'website': lambda x: x.get('website'),
         },
     },

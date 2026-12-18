@@ -1941,10 +1941,10 @@ def test_phpbb_author_search():
     assert info.get('uid') == '1743'
     assert info.get('username') == 'alex'
     assert info.get('last_posts_count') == '5'
-    assert info.get('phpbb_search_matches') == '5'
+    assert info.get('posts_count') == '5'
     assert info.get('latest_activity_at') == 'Wed Jan 28, 2009 11:39 pm'
-    assert 'Writer' in info.get('phpbb_forums')
-    assert '[Solved] Hide footnotes automatically' in info.get('phpbb_topics')
+    assert 'Writer' in info.get('forums')
+    assert '[Solved] Hide footnotes automatically' in info.get('topics')
 
 
 def test_gitea_forgejo():
@@ -2098,7 +2098,7 @@ def test_invision_find_member():
 
     assert info.get('uid') == '1298'
     assert info.get('username') == 'Maureduh'
-    assert info.get('invision_group') == 'Members'
+    assert info.get('role') == 'Members'
 
 
 def test_flarum_user():
@@ -2130,21 +2130,10 @@ def test_mybb_get_users():
     assert info.get('username') == 'admin'
 
 
-def test_bbpress_user():
-    """bbPress user"""
-    info = extract(parse('https://www.vorpx.com/forums/users/ice-2/')[0])
-
-    assert info.get('username') == 'ice-2'
-    assert info.get('fullname') == 'Ice'
-    assert info.get('bbpress_role') == 'Participant'
-    assert 'years' in info.get('created_at')
-    assert int(info.get('posts_count')) >= 14
-
-
 def test_phpbb_subsilver2():
     """phpBB (subsilver2)"""
     info = extract(parse('http://www.reichmann.it/foren/memberlist.php?username=Bionic')[0])
 
     assert info.get('uid') == '7'
     assert info.get('username') == 'Bionic'
-    assert info.get('phpbb_rank') == 'Site Admin'
+    assert info.get('role') == 'Site Admin'

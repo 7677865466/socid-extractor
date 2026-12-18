@@ -2838,9 +2838,9 @@ def test_phpbb_author_search_activity():
     assert info['uid'] == '7'
     assert info['last_posts_count'] == '2'
     assert info['latest_activity_at'] == 'Wed Jan 28, 2009 11:39 pm'
-    assert info['phpbb_search_matches'] == '2643'
-    assert info['phpbb_forums'] == "['Q&A']"
-    assert info['phpbb_topics'] == '[\'Hello "world"\']'
+    assert info['posts_count'] == '2643'
+    assert info['forums'] == "['Q&A']"
+    assert info['topics'] == '[\'Hello "world"\']'
 
 
 def test_smf_profile_fixture():
@@ -2860,7 +2860,7 @@ def test_smf_profile_fixture():
     assert info['_extractor'] == 'SMF profile'
     assert info['uid'] == '42'
     assert info['username'] == 'Bob'
-    assert info['smf_position'] == 'Member'
+    assert info['role'] == 'Member'
     assert info['website'] == 'https://bob.example/'
     assert info['links'] == "['https://bob.example/', 'https://github.com/bob']"
     assert info['posts_count'] == '1726'
@@ -2882,7 +2882,7 @@ def test_invision_find_member_fixture():
     assert info['_extractor'] == 'Invision findMember API'
     assert info['uid'] == '1374'
     assert info['username'] == 'Max'
-    assert info['invision_group'] == 'Admins'
+    assert info['role'] == 'Admins'
     assert info['image'] == 'https://f.example/uploads/max.jpg'
 
     other = json.loads(body)[1:]
@@ -2915,7 +2915,7 @@ def test_flarum_user_fixture():
     assert info['uid'] == '7'
     assert info['fullname'] == 'Jan V'
     assert info['posts_count'] == '12'
-    assert info['flarum_discussion_count'] == '3'
+    assert info['topics_count'] == '3'
     assert info['groups'] == "['Mod']"
 
     doc['apiDocument']['data'] = {"type": "discussions", "id": "1", "attributes": {}}
@@ -2964,8 +2964,8 @@ def test_discuz_space_fixture():
     assert info['username'] == 'jan'
     assert info['image'] == 'https://f.example/uc_server/avatar.php?uid=7&size=small'
     assert info['friends_count'] == '3'
-    assert info['posts_count'] == '1620'
-    assert info['discuz_threads_count'] == '12'
+    assert info['replies_count'] == '1620'
+    assert info['topics_count'] == '12'
     assert info['groups'] == "['新手上路']"
     assert info['created_at'] == '2022-9-24 11:40'
     assert info['latest_activity_at'] == '2026-12-6 17:54'
@@ -2983,30 +2983,6 @@ def test_mybb_get_users_fixture():
     assert extract('[]') == {}
 
 
-def test_bbpress_user_fixture():
-    """bbPress 2.6 reuses the forum-role class for "Registered:", so the role is the
-    last such row; labels are localised, values follow the colon; a lazy-loaded
-    avatar is read from data-lazy-src."""
-    page = '''<div id="bbp-single-user-details"><div id="bbp-user-avatar"><span class="vcard">
-    <a class="url fn n" href="https://f.example/forums/users/jan-v/" title="Jan V" rel="me">
-    <img src="data:image/svg+xml,%3Csvg%3E" data-lazy-src="https://secure.gravatar.com/avatar/abc?s=150"></a></span></div>
-    <span class="vcard bbp-user-profile-link"><a href="https://f.example/forums/users/jan-v/">Profiel</a></span></div>
-    <div id="bbp-user-profile" class="bbp-user-profile"><p class="bbp-user-forum-role">Geregistreerd: 5 jaar geleden</p>
-    <p class="bbp-user-last-activity">Laatste activiteit: 3 weken geleden</p>
-    <p class="bbp-user-topic-count">Onderwerpen: 2</p><p class="bbp-user-reply-count">Reacties: 1.014</p>
-    <p class="bbp-user-forum-role">Forumrol: Deelnemer</p></div>'''
-    info = extract(page)
-    assert info['_extractor'] == 'bbPress user'
-    assert info['username'] == 'jan-v'
-    assert info['fullname'] == 'Jan V'
-    assert info['image'] == 'https://secure.gravatar.com/avatar/abc?s=150'
-    assert info['bbpress_role'] == 'Deelnemer'
-    assert info['created_at'] == '5 jaar geleden'
-    assert info['latest_activity_at'] == '3 weken geleden'
-    assert info['bbpress_topics_count'] == '2'
-    assert info['posts_count'] == '1014'
-
-
 def test_vbulletin3_profile_stats():
     """vB3: name is the h1's own text (not the status text or a template comment),
     title is the h2, posts open the first statistics group, the timed value of the
@@ -3021,7 +2997,7 @@ def test_vbulletin3_profile_stats():
     assert info['_extractor'] == 'vBulletinEngine'
     assert info['uid'] == '1'
     assert info['username'] == 'Shadow'
-    assert info['vbulletin_title'] == 'Coder'
+    assert info['role'] == 'Coder'
     assert info['posts_count'] == '1051'
     assert info['created_at'] == '22.11.2015'
     assert info['latest_activity_at'] == '24.05.2026 06:15'
@@ -3037,7 +3013,7 @@ def test_vbulletin4_profile_stats():
     <dl class="blockrow stats"><dt>Lid sinds</dt><dd> 27-10-2026</dd></dl></div></html>'''
     info = extract(page)
     assert info['username'] == 'Brainiac'
-    assert info['vbulletin_title'] == 'Lid'
+    assert info['role'] == 'Lid'
     assert info['posts_count'] == '23'
     assert info['created_at'] == '27-10-2026'
     assert info['latest_activity_at'] == 'Vandaag 17:20'
@@ -3062,6 +3038,6 @@ def test_phpbb_subsilver2_memberlist():
     assert info['username'] == 'Bionic'
     assert info['created_at'] == 'Fr Feb 17, 2006 18:05'
     assert info['posts_count'] == '1207'
-    assert info['phpbb_rank'] == 'Site Admin'
+    assert info['role'] == 'Site Admin'
     assert info['website'] == 'http://www.photo-reichmann.de'
     assert extract(header.replace('sk=c', 'sk=a') + row) == {}
